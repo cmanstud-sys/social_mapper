@@ -142,6 +142,7 @@ Additional optional parameters can also be set to add additional customisation t
 -v, --version		: Display current version.
 -vv, --verbose  : Verbose Mode (Useful for Debugging)
 -e, --email		: Provide a fuzzy email format like "<f><last>@domain.com" to generate additional CSV files for each site with firstname, lastname, fullname, email, profileURL, photoURL. These can be fed into phishing frameworks such as Gophish or Lucy.
+--agent-mailbox	: Optional mailbox on your domain (for example "agent@domain.com") to include in output CSVs so contacts can be routed into an AI/MCP agent workflow without using your personal mailbox.
 ```
 
 ### Example Runs
@@ -164,6 +165,9 @@ python3 social_mapper.py -f socialmapper -i ./Evil-Corp-LLC-social-mapper-linked
 
 A quick run (~5min) without facial recognition to generate a CSV full of names, email addresses, profiles and photo links from up to 1000 people pulled out of a LinkedIn company, where the email format is known to be "firstname.lastname":
 python3 social_mapper.py -f company -i "Evil Corp LLC" -m accurate -li -e "<first>.<last>@evilcorpllc.com"
+
+The same as above but with an autonomous mailbox destination in your own domain for AI/MCP handling:
+python3 social_mapper.py -f company -i "Evil Corp LLC" -m accurate -li -e "<first>.<last>@evilcorpllc.com" --agent-mailbox "agent@evilcorpllc.com"
 ```
 
 ### Troubleshooting

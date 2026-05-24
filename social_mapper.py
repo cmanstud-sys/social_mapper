@@ -934,6 +934,8 @@ parser.add_argument('-t', '--threshold', action='store', dest='thresholdinput', 
                     help='The strictness level for image matching, default is standard but can be specified to loose, standard, strict or superstrict')
 parser.add_argument('-e', '--email', action='store', dest='email', required=False,
                     help='Provide an email format to trigger phishing list generation output, should follow a convention such as "<first><last><f><l>@domain.com"')
+parser.add_argument('--agent-mailbox', action='store', dest='agentmailbox', required=False,
+                    help='Optional autonomous mailbox in your domain (for example "agent@yourdomain.com") to route discovered contacts to an AI/MCP workflow')
 parser.add_argument('-cid', '--companyid', action='store', dest='companyid', required=False,
                     help='Provide an optional company id, for use with \'-f company\' only')
 
@@ -962,6 +964,11 @@ if not (args.a or args.fb or args.tw or args.pin or args.ig or args.li or args.v
 
 if args.waitafterlogin and not args.showbrowser:
     parser.error('Cannot wait after login (-w) without showing the browser (-s)')
+
+if args.agentmailbox is not None:
+    args.agentmailbox = args.agentmailbox.strip()
+    if len(args.agentmailbox) == 0 or "@" not in args.agentmailbox:
+        parser.error('Agent mailbox must look like an email address, for example "agent@yourdomain.com"')
 
 # Set up face matching threshold
 threshold = 0.6
@@ -1306,6 +1313,8 @@ if args.format == "imagefolder":
     phishingoutputfilename = "SM-Results/results"
 filewriter = open(outputfilename.format(outputfilename), 'w')
 titlestring = "Full Name,"
+if args.agentmailbox is not None:
+    titlestring = titlestring + "Agent Mailbox,"
 if args.a == True or args.li == True or args.format == "socialmapper":
     titlestring = titlestring + "LinkedIn,"
     if args.email is not None:
@@ -1351,8 +1360,22 @@ titlestring = titlestring[:-1]
 filewriter.write(titlestring)
 filewriter.write("\n")
 print("")
+
+
+def build_phishing_writestring(person_object, generated_email, profile_url, profile_image_url):
+    if args.agentmailbox is not None:
+        return '"%s","%s","%s","%s","%s","%s","%s"\n' % (
+            person_object.first_name, person_object.last_name, person_object.full_name, generated_email, profile_url,
+            profile_image_url, args.agentmailbox)
+    return '"%s","%s","%s","%s","%s","%s"\n' % (
+        person_object.first_name, person_object.last_name, person_object.full_name, generated_email, profile_url,
+        profile_image_url)
+
+
 for person in peoplelist:
     writestring = '"%s",' % (person.full_name)
+    if args.agentmailbox is not None:
+        writestring = writestring + '"%s",' % (args.agentmailbox)
 
     if args.email is not None:
         try:
@@ -1368,57 +1391,49 @@ for person in peoplelist:
         writestring = writestring + '"%s",' % (person.linkedin)
         if person.linkedin != "" and args.email is not None:
             if email != "Error":
-                linkedinwritestring = '"%s","%s","%s","%s","%s","%s"\n' % (
-                person.first_name, person.last_name, person.full_name, email, person.linkedin, person.linkedinimage)
+                linkedinwritestring = build_phishing_writestring(person, email, person.linkedin, person.linkedinimage)
                 filewriterlinkedin.write(linkedinwritestring)
     if args.a == True or args.fb == True or args.format == "socialmapper":
         writestring = writestring + '"%s",' % (person.facebook)
         if person.facebook != "" and args.email is not None:
             if email != "Error":
-                facebookwritestring = '"%s","%s","%s","%s","%s","%s"\n' % (
-                person.first_name, person.last_name, person.full_name, email, person.facebook, person.facebookcdnimage)
+                facebookwritestring = build_phishing_writestring(person, email, person.facebook, person.facebookcdnimage)
                 filewriterfacebook.write(facebookwritestring)
     if args.a == True or args.tw == True or args.format == "socialmapper":
         writestring = writestring + '"%s",' % (person.twitter)
         if person.twitter != "" and args.email is not None:
             if email != "Error":
-                twitterwritestring = '"%s","%s","%s","%s","%s","%s"\n' % (
-                person.first_name, person.last_name, person.full_name, email, person.twitter, person.twitterimage)
+                twitterwritestring = build_phishing_writestring(person, email, person.twitter, person.twitterimage)
                 filewritertwitter.write(twitterwritestring)
     if args.a == True or args.pin == True or args.format == "socialmapper":
         writestring = writestring + '"%s",' % (person.pinterest)
         if person.pinterest != "" and args.email is not None:
             if email != "Error":
-                pinterestwritestring = '"%s","%s","%s","%s","%s","%s"\n' % (
-                person.first_name, person.last_name, person.full_name, email, person.pinterest, person.pinterestimage)
+                pinterestwritestring = build_phishing_writestring(person, email, person.pinterest, person.pinterestimage)
                 filewriterpinterest.write(pinterestwritestring)
     if args.a == True or args.ig == True or args.format == "socialmapper":
         writestring = writestring + '"%s",' % (person.instagram)
         if person.instagram != "" and args.email is not None:
             if email != "Error":
-                instagramwritestring = '"%s","%s","%s","%s","%s","%s"\n' % (
-                person.first_name, person.last_name, person.full_name, email, person.instagram, person.instagramimage)
+                instagramwritestring = build_phishing_writestring(person, email, person.instagram, person.instagramimage)
                 filewriterinstagram.write(instagramwritestring)
     if args.a == True or args.vk == True or args.format == "socialmapper":
         writestring = writestring + '"%s",' % (person.vk)
         if person.vk != "" and args.email is not None:
             if email != "Error":
-                vkwritestring = '"%s","%s","%s","%s","%s","%s"\n' % (
-                person.first_name, person.last_name, person.full_name, email, person.vk, person.vkimage)
+                vkwritestring = build_phishing_writestring(person, email, person.vk, person.vkimage)
                 filewritervkontakte.write(vkwritestring)
     if args.a == True or args.wb == True or args.format == "socialmapper":
         writestring = writestring + '"%s",' % (person.weibo)
         if person.weibo != "" and args.email is not None:
             if email != "Error":
-                weibowritestring = '"%s","%s","%s","%s","%s","%s"\n' % (
-                person.first_name, person.last_name, person.full_name, email, person.weibo, person.weiboimage)
+                weibowritestring = build_phishing_writestring(person, email, person.weibo, person.weiboimage)
                 filewriterweibo.write(weibowritestring)
     if args.a == True or args.db == True or args.format == "socialmapper":
         writestring = writestring + '"%s",' % (person.douban)
         if person.douban != "" and args.email is not None:
             if email != "Error":
-                doubanwritestring = '"%s","%s","%s","%s","%s","%s"\n' % (
-                person.first_name, person.last_name, person.full_name, email, person.douban, person.doubanimage)
+                doubanwritestring = build_phishing_writestring(person, email, person.douban, person.doubanimage)
                 filewriterdouban.write(doubanwritestring)
 
     writestring = writestring[:-1]
